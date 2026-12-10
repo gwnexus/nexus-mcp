@@ -156,6 +156,14 @@ export const recordAdrDecisionSchema = {
     ])
     .optional()
     .describe('Optional reason for a rejected decision'),
+  expected_version: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      'The ADR version you read (the version field from kb_get with entity_type decision). Send it with accepted, accepted_with_conditions or rejected: if the ADR was edited since, the hub answers 409; re-read the ADR, then decide again. Omit to skip the check',
+    ),
 }
 
 type RecordAdrDecisionArgs = {
@@ -164,6 +172,7 @@ type RecordAdrDecisionArgs = {
   rationale?: string
   conditions?: string
   reason?: string
+  expected_version?: number
   user_id: string
 }
 
@@ -175,6 +184,7 @@ export async function recordAdrDecision(args: RecordAdrDecisionArgs) {
     rationale: args.rationale,
     conditions: args.conditions,
     reason: args.reason,
+    expected_version: args.expected_version,
   })
 
   if (!result.ok) {
