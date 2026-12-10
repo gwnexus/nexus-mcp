@@ -7,6 +7,7 @@
 
 import { z } from 'zod'
 import { nexusPost } from '../nexus-api.js'
+import { kindField, rootOnlyField } from './work-hierarchy.js'
 
 export const listTasksSchema = {
   project_id: z.string().uuid().optional().describe('Project UUID (falls back to NEXUS_PROJECT_ID env var when omitted)'),
@@ -14,6 +15,10 @@ export const listTasksSchema = {
     .array(z.enum(['open', 'in_progress', 'blocked', 'done', 'cancelled']))
     .optional()
     .describe('Filter by task status (default: all statuses)'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().optional().describe('Only children of this epic (optional)'),
+  category: z.string().max(100).optional().describe('Only tasks with this category slug (optional)'),
+  root_only: rootOnlyField.optional(),
   limit: z
     .number()
     .min(1)
@@ -25,6 +30,10 @@ export const listTasksSchema = {
 type ListTasksArgs = {
   project_id: string
   status_filter?: string[]
+  kind?: string
+  parent_id?: string
+  category?: string
+  root_only?: boolean
   limit?: number
   user_id: string
 }
@@ -34,6 +43,10 @@ export async function listTasks(args: ListTasksArgs) {
     action: 'task_list',
     project_id: args.project_id,
     status_filter: args.status_filter,
+    kind: args.kind,
+    parent_id: args.parent_id,
+    category: args.category,
+    root_only: args.root_only,
     limit: args.limit ?? 50,
   })
 

@@ -64,8 +64,8 @@ Supabase (PostgreSQL + RLS)
 | Group | Tools |
 |-------|-------|
 | **Vault Letters** | `vl_create`, `vl_reply`, `vl_inbox`, `vl_outbox`, `vl_ack` |
-| **Dispatches** | `dispatch_create`, `dispatch_reply`, `dispatch_inbox`, `dispatch_outbox`, `dispatch_ack`, `dispatch_assign`, `dispatch_forward`, `dispatch_resolve`, `dispatch_close`, `dispatch_sweep`, `dispatch_get`, `dispatch_related`, `dispatch_events`, `dispatch_counts` |
-| **Tasks** | `task_create`, `task_update`, `task_note`, `task_list`, `task_delete` |
+| **Dispatches** | `dispatch_create`, `dispatch_reply`, `dispatch_inbox`, `dispatch_outbox`, `dispatch_ack`, `dispatch_assign`, `dispatch_forward`, `dispatch_resolve`, `dispatch_close`, `dispatch_sweep`, `dispatch_get`, `dispatch_related`, `dispatch_events`, `dispatch_counts`, `dispatch_move`, `dispatch_link`, `dispatch_unlink` |
+| **Tasks** | `task_create`, `task_update`, `task_note`, `task_list`, `task_delete`, `task_get`, `task_link`, `task_unlink`, `task_run_record`, `task_categories` |
 | **Documents** | `doc_ingest`, `doc_list`, `doc_classify`, `doc_update`, `doc_delete` |
 | **Sessions** | `session_create`, `session_append`, `session_close`, `session_list` |
 | **Decision Comments** | `dc_add`, `dc_list` |

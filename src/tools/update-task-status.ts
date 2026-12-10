@@ -8,6 +8,7 @@
 
 import { z } from 'zod'
 import { nexusPost } from '../nexus-api.js'
+import { kindField, releaseLineField } from './work-hierarchy.js'
 
 export const updateTaskStatusSchema = {
   task_id: z.string().uuid().describe('Task UUID to update'),
@@ -36,10 +37,17 @@ export const updateTaskStatusSchema = {
     .optional()
     .describe('Updated task description (optional, null to clear)'),
   category: z
-    .enum(['coderabbit_fix'])
+    .string()
+    .max(100)
     .nullable()
     .optional()
-    .describe('Task category (optional, null to clear). coderabbit_fix marks a fix derived from a CodeRabbit review'),
+    .describe('Task category slug from task_categories (optional, null to clear). Unknown or inactive slugs answer 422 invalid_category'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().nullable().optional()
+    .describe('Epic task UUID to move this task under (optional, null detaches it from its epic)'),
+  release_line: releaseLineField.nullable().optional(),
+  children: z.enum(['cancel', 'detach']).optional()
+    .describe('When closing an epic with open children: cancel them or detach them (optional)'),
   agent_id: z.string().max(200).optional().describe('Agent identifier if applicable'),
 }
 
@@ -51,6 +59,10 @@ type UpdateTaskStatusArgs = {
   title?: string
   description?: string | null
   category?: string | null
+  kind?: string
+  parent_id?: string | null
+  release_line?: string | null
+  children?: string
   user_id: string
   agent_id?: string
 }
@@ -65,6 +77,10 @@ export async function updateTaskStatus(args: UpdateTaskStatusArgs) {
     title: args.title,
     description: args.description,
     category: args.category,
+    kind: args.kind,
+    parent_id: args.parent_id,
+    release_line: args.release_line,
+    children: args.children,
     agent_id: args.agent_id,
   })
 

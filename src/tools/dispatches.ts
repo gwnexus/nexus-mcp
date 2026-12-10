@@ -4,7 +4,8 @@
  * dispatch_create, dispatch_reply, dispatch_inbox, dispatch_outbox,
  * dispatch_ack, dispatch_assign, dispatch_forward, dispatch_resolve,
  * dispatch_close, dispatch_sweep, dispatch_get, dispatch_related,
- * dispatch_events, dispatch_counts
+ * dispatch_events, dispatch_counts, dispatch_move, dispatch_link,
+ * dispatch_unlink
  *
  * Legacy vl_* tools are thin wrappers at the bottom of this file.
  * All tools delegate to POST /api/mcp/dispatches.
@@ -12,6 +13,13 @@
 
 import { z } from 'zod'
 import { nexusPost } from '../nexus-api.js'
+import {
+  kindField,
+  linkRelationField,
+  linkTargetTypeField,
+  releaseLineField,
+  rootOnlyField,
+} from './work-hierarchy.js'
 
 // ── Shared schemas ────────────────────────────────────────────────────────────
 
@@ -71,6 +79,10 @@ export const dispatchCreateSchema = {
     .describe('Whether this Dispatch blocks the sender'),
   due_at: z.string().optional()
     .describe('Optional due date (ISO 8601)'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().optional()
+    .describe('Epic Dispatch UUID of the same source project to place this Dispatch under (optional). The epic belongs to the requester'),
+  release_line: releaseLineField.optional(),
   agent_id: z.string().max(200).optional()
     .describe('Agent identifier of the calling agent'),
 }
@@ -113,6 +125,10 @@ export const dispatchInboxSchema = {
     .describe('Filter by status (default: open, acknowledged, in_progress, waiting_for_requester, blocked, needs_review)'),
   include_closed: z.boolean().optional()
     .describe('Include closed/cancelled Dispatches (default: false)'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().optional()
+    .describe('Only children of this epic Dispatch (optional)'),
+  root_only: rootOnlyField.optional(),
   limit: z.number().int().min(1).max(50).optional()
     .describe('Max results (default: 20)'),
 }
@@ -132,6 +148,10 @@ export const dispatchOutboxSchema = {
   project_scope: projectScope,
   status_filter: z.array(z.string()).optional()
     .describe('Filter by status (default: all non-closed)'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().optional()
+    .describe('Only children of this epic Dispatch (optional)'),
+  root_only: rootOnlyField.optional(),
   limit: z.number().int().min(1).max(50).optional()
     .describe('Max results (default: 20)'),
 }
@@ -228,7 +248,7 @@ export async function dispatchClose(args: any) {
 
 export const dispatchGetSchema = {
   dispatch_id: z.string().uuid()
-    .describe('Dispatch UUID — returns full Dispatch with messages and participants'),
+    .describe('Dispatch UUID — returns full Dispatch with messages, participants, parent, children, rollup and links'),
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -314,6 +334,58 @@ export async function dispatchCounts(args: any) {
   const result = await nexusPost('/api/mcp/dispatches', { action: 'dispatch_counts', ...args })
   if (!result.ok) return err(result.error)
   return okSchema('nexus.dispatch-counts.v1', result.data)
+}
+
+// ── dispatch_move ─────────────────────────────────────────────────────────────
+
+export const dispatchMoveSchema = {
+  dispatch_id: z.string().uuid()
+    .describe('Dispatch UUID to move'),
+  parent_id: z.string().uuid().nullable()
+    .describe('Epic Dispatch UUID of the same source project, or null to detach'),
+  agent_id: z.string().max(200).optional()
+    .describe('Agent identifier of the calling agent'),
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function dispatchMove(args: any) {
+  return dispatch('dispatch_move', {
+    dispatch_id: args.dispatch_id,
+    parent_id: args.parent_id ?? null,
+    agent_id: args.agent_id,
+  })
+}
+
+// ── dispatch_link / dispatch_unlink ───────────────────────────────────────────
+
+export const dispatchLinkSchema = {
+  dispatch_id: z.string().uuid()
+    .describe('Dispatch UUID the link starts from'),
+  relation: linkRelationField,
+  to_type: linkTargetTypeField,
+  to_id: z.string().uuid()
+    .describe('UUID of the linked task or Dispatch'),
+  agent_id: z.string().max(200).optional()
+    .describe('Agent identifier of the calling agent'),
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function dispatchLink(args: any) {
+  return dispatch('dispatch_link', args)
+}
+
+export const dispatchUnlinkSchema = {
+  dispatch_id: z.string().uuid()
+    .describe('Dispatch UUID the link belongs to'),
+  link_id: z.string().uuid()
+    .describe('Link UUID (from dispatch_get links)'),
+  agent_id: z.string().max(200).optional()
+    .describe('Agent identifier of the calling agent'),
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function dispatchUnlink(args: any) {
+  return dispatch('dispatch_unlink', args)
 }
 
 // ── Legacy vl_* compat wrappers ───────────────────────────────────────────────

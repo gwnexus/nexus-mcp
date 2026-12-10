@@ -7,6 +7,7 @@
 
 import { z } from 'zod'
 import { nexusPost } from '../nexus-api.js'
+import { kindField, releaseLineField } from './work-hierarchy.js'
 
 export const createTaskSchema = {
   project_id: z.string().uuid().optional().describe('Project UUID (falls back to NEXUS_PROJECT_ID env var when omitted)'),
@@ -22,9 +23,14 @@ export const createTaskSchema = {
     .default('open')
     .describe('Initial task status'),
   category: z
-    .enum(['coderabbit_fix'])
+    .string()
+    .max(100)
     .optional()
-    .describe('Task category (optional). coderabbit_fix marks a fix derived from a CodeRabbit review'),
+    .describe('Task category slug from task_categories (optional). Unknown or inactive slugs answer 422 invalid_category'),
+  kind: kindField.optional(),
+  parent_id: z.string().uuid().optional()
+    .describe('Epic task UUID in the same project to place this task under (optional)'),
+  release_line: releaseLineField.optional(),
   agent_id: z.string().max(200).optional().describe('Agent identifier if applicable'),
 }
 
@@ -36,6 +42,9 @@ type CreateTaskArgs = {
   assignee?: string
   status?: string
   category?: string
+  kind?: string
+  parent_id?: string
+  release_line?: string
   user_id: string
   agent_id?: string
 }
@@ -50,6 +59,9 @@ export async function createTask(args: CreateTaskArgs) {
     assignee: args.assignee,
     status: args.status ?? 'open',
     category: args.category,
+    kind: args.kind,
+    parent_id: args.parent_id,
+    release_line: args.release_line,
   })
 
   if (!result.ok) {
