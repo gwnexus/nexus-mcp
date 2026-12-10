@@ -324,7 +324,7 @@ server.tool(
 
 server.tool(
   'kb_get',
-  'Fetch a single knowledge object (session, decision, letter, task, etc.) in structured, markdown, or summary format. Includes child entries for sessions and letters.',
+  'Fetch a single knowledge object (session, decision, letter, task, file, etc.) in structured, markdown, or summary format. Includes child entries for sessions and letters. A decision includes its version (pass it to adr_decide as expected_version). For a file, returns its metadata and extracted text (capped, see text_truncated).',
   getDocumentSchema,
   async (args) => getDocument(args),
 )
@@ -794,7 +794,7 @@ server.tool(
 
 server.tool(
   'adr_decide',
-  'Record a review decision on an ADR under review: accepted, accepted_with_conditions (conditions required, appended as "## Conditions", status stays accepted), changes_requested (rationale required, ADR goes back to draft), rejected (optional reason). deprecated retires an accepted ADR (rationale required). superseded closes an open ADR (draft or under review) that a newer open ADR replaces; it is not a review outcome for the ADR\'s content. If an accepted ADR supersedes another ADR, the superseded ADR is automatically marked. The hub answers 400 for missing conditions or rationale or a wrong state, 409 when the ADR was decided or edited concurrently. Every decision notifies the project team. Requires project_admin or project_reviewer (403 otherwise).',
+  'Record a review decision on an ADR under review: accepted, accepted_with_conditions (conditions required, appended as "## Conditions", status stays accepted), changes_requested (rationale required, ADR goes back to draft), rejected (optional reason). deprecated retires an accepted ADR (rationale required). superseded closes an open ADR (draft or under review) that a newer open ADR replaces; it is not a review outcome for the ADR\'s content. If an accepted ADR supersedes another ADR, the superseded ADR is automatically marked. The hub answers 400 for missing conditions or rationale or a wrong state, 409 when the ADR was decided or edited concurrently. Before accepting or rejecting, send the version you read via kb_get as expected_version; a 409 then means the ADR changed: re-read it with kb_get and decide again. Every decision notifies the project team. Requires project_admin or project_reviewer (403 otherwise).',
   recordAdrDecisionSchema,
   withIdentity(recordAdrDecision),
 )

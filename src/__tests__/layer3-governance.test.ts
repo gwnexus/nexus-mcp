@@ -303,6 +303,78 @@ describe('Layer 3: ADR Governance tools', () => {
       })
     })
 
+    it('should forward expected_version unchanged', async () => {
+      vi.mocked(nexusPost).mockResolvedValue(
+        mockApiSuccess({
+          action: 'adr_decide',
+          adr_id: TEST_IDS.adrId,
+          title: 'Test ADR',
+          decision: 'accepted',
+          new_state: 'accepted',
+        }),
+      )
+
+      const { recordAdrDecision } = await import('../tools/governance.js')
+      const result = await recordAdrDecision({
+        adr_id: TEST_IDS.adrId,
+        decision: 'accepted',
+        expected_version: 3,
+        user_id: TEST_IDS.userId,
+      })
+
+      const body = vi.mocked(nexusPost).mock.lastCall?.[1] as Record<string, unknown>
+      expect(body.expected_version).toBe(3)
+      expect(result.isError).toBeUndefined()
+    })
+
+    it('should omit expected_version when it is not given', async () => {
+      vi.mocked(nexusPost).mockResolvedValue(
+        mockApiSuccess({ action: 'adr_decide', adr_id: TEST_IDS.adrId, new_state: 'accepted' }),
+      )
+
+      const { recordAdrDecision } = await import('../tools/governance.js')
+      await recordAdrDecision({
+        adr_id: TEST_IDS.adrId,
+        decision: 'accepted',
+        user_id: TEST_IDS.userId,
+      })
+
+      const body = vi.mocked(nexusPost).mock.lastCall?.[1] as Record<string, unknown>
+      expect(JSON.parse(JSON.stringify(body))).not.toHaveProperty('expected_version')
+    })
+
+    it('should return the hub 409 for a stale expected_version', async () => {
+      vi.mocked(nexusPost).mockResolvedValue(
+        mockApiError(
+          'This ADR was edited after you opened it; reload, read the changes and decide again',
+          409,
+        ),
+      )
+
+      const { recordAdrDecision } = await import('../tools/governance.js')
+      const result = await recordAdrDecision({
+        adr_id: TEST_IDS.adrId,
+        decision: 'rejected',
+        expected_version: 1,
+        user_id: TEST_IDS.userId,
+      })
+
+      expect(result.isError).toBe(true)
+      expect(result.content[0].text).toContain('edited after you opened it')
+    })
+
+    it('should validate expected_version as a positive integer', async () => {
+      const { z } = await import('zod')
+      const { recordAdrDecisionSchema } = await import('../tools/governance.js')
+      const schema = z.object(recordAdrDecisionSchema)
+      const base = { adr_id: '3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e', decision: 'accepted' }
+      expect(schema.safeParse({ ...base, expected_version: 1 }).success).toBe(true)
+      expect(schema.safeParse(base).success).toBe(true)
+      expect(schema.safeParse({ ...base, expected_version: 0 }).success).toBe(false)
+      expect(schema.safeParse({ ...base, expected_version: 1.5 }).success).toBe(false)
+      expect(schema.safeParse({ ...base, expected_version: '2' }).success).toBe(false)
+    })
+
     it('should return error when the hub rejects missing conditions', async () => {
       vi.mocked(nexusPost).mockResolvedValue(
         mockApiError('conditions are required for accepted_with_conditions', 400),
