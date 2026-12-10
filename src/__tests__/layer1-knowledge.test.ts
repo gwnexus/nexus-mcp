@@ -256,6 +256,58 @@ describe('Layer 1: kb_get', () => {
     expect(result.content[0].text).toContain('# Use PostgreSQL')
   })
 
+  it('should fetch an uploaded file with its extracted text', async () => {
+    const fileId = '44444444-4444-4444-8444-444444444444'
+    vi.mocked(nexusPost).mockResolvedValue(
+      mockApiSuccess({
+        entity_type: 'file',
+        entity_id: fileId,
+        document: {
+          id: fileId,
+          title: 'spec.pdf',
+          original_name: 'spec.pdf',
+          extracted_text: 'Extracted content',
+          text_length: 17,
+          text_truncated: false,
+        },
+      }),
+    )
+
+    const { getDocument } = await import('../tools/get-document.js')
+    const result = await getDocument({ entity_type: 'file', entity_id: fileId })
+
+    expect(nexusPost).toHaveBeenCalledWith('/api/mcp/documents', {
+      action: 'kb_get',
+      entity_type: 'file',
+      entity_id: fileId,
+      render_mode: 'structured',
+    })
+    expect(result.isError).toBeUndefined()
+    const parsed = parseToolResponse(result)
+    expect(parsed.data.document.extracted_text).toBe('Extracted content')
+    expect(parsed.data.document.text_truncated).toBe(false)
+  })
+
+  it('should accept entity_type file in the schema', async () => {
+    const { z } = await import('zod')
+    const { getDocumentSchema } = await import('../tools/get-document.js')
+    const schema = z.object(getDocumentSchema)
+    const entity_id = '44444444-4444-4444-8444-444444444444'
+    for (const entity_type of [
+      'session',
+      'decision',
+      'letter',
+      'task',
+      'research_note',
+      'planning_item',
+      'ingest_item',
+      'file',
+    ]) {
+      expect(schema.safeParse({ entity_type, entity_id }).success).toBe(true)
+    }
+    expect(schema.safeParse({ entity_type: 'image', entity_id }).success).toBe(false)
+  })
+
   it('should return error for not found entity', async () => {
     vi.mocked(nexusPost).mockResolvedValue(mockApiError('Document not found', 404))
 
