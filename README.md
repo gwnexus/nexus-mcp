@@ -31,7 +31,7 @@ Or add to your agent's MCP configuration (OpenCode, Claude Code, Cursor, etc.):
 
 ## Architecture
 
-The server exposes 64 tools across 4 layers. All data access goes through the Nexus HTTP API -- the MCP server has no direct database access.
+The server exposes 72 tools across 4 layers. All data access goes through the Nexus HTTP API -- the MCP server has no direct database access.
 
 ```
 Agent Runtime (OpenCode, Claude, Cursor, ...)
@@ -59,7 +59,7 @@ Supabase (PostgreSQL + RLS)
 | `project_list` | List accessible projects |
 | `project_update` | Patch a project's readme and/or description (partial update). `description` is one short plain-text sentence (listing subtitle); long-form Markdown goes into `readme` |
 
-### Layer 2 -- Coordination (50 tools)
+### Layer 2 -- Coordination (58 tools)
 
 | Group | Tools |
 |-------|-------|
