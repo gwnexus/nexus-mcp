@@ -54,7 +54,7 @@ Supabase (PostgreSQL + RLS)
 |------|-------------|
 | `kb_search` | Full-text, semantic, or hybrid search across project entities |
 | `kb_memory` | Structured project memory snapshot (ADRs, tasks, sessions, letters, customer docs) |
-| `kb_get` | Retrieve a specific entity by type and ID |
+| `kb_get` | Retrieve a specific entity by type and ID; a decision includes its `version`, a `file` (uploaded document) includes its extracted text (capped, see `text_truncated`) |
 | `kb_related` | Find entities related to a given entity |
 | `project_list` | List accessible projects |
 | `project_update` | Patch a project's readme and/or description (partial update). `description` is one short plain-text sentence (listing subtitle); long-form Markdown goes into `readme` |
@@ -148,7 +148,7 @@ saying what the skill does and when to use it. Agents pick skills by it.
 |------|-------------|
 | `adr_create` | Create a new ADR in draft status (project_admin or project_editor) |
 | `adr_submit` | Submit a draft ADR for review (project_admin or project_editor) |
-| `adr_decide` | Record a review decision on an ADR: `accepted`, `accepted_with_conditions` (with `conditions`), `changes_requested` (with `rationale`), `rejected` (optional `reason`: `alternative_preferred`, `insufficient_context`, `out_of_scope`, `duplicate`, `obsolete`); `deprecated` retires an accepted ADR, `superseded` closes an open ADR replaced by a newer one (project_admin or project_reviewer) |
+| `adr_decide` | Record a review decision on an ADR: `accepted`, `accepted_with_conditions` (with `conditions`), `changes_requested` (with `rationale`), `rejected` (optional `reason`: `alternative_preferred`, `insufficient_context`, `out_of_scope`, `duplicate`, `obsolete`); `deprecated` retires an accepted ADR, `superseded` closes an open ADR replaced by a newer one; optional `expected_version` (the `version` read via `kb_get`) makes the hub answer 409 if the ADR was edited since (project_admin or project_reviewer) |
 
 ### Layer 4 -- Reviews (5 tools)
 
