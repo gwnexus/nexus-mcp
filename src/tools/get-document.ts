@@ -21,8 +21,11 @@ export const getDocumentSchema = {
       'research_note',
       'planning_item',
       'ingest_item',
+      'file',
     ])
-    .describe('Type of the knowledge object'),
+    .describe(
+      'Type of the knowledge object. file is an uploaded project document (as returned by kb_search)',
+    ),
   entity_id: z.string().uuid().describe('UUID of the entity'),
   render_mode: z
     .enum(['structured', 'markdown', 'summary'])
