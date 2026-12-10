@@ -2,6 +2,13 @@
 
 All notable changes to `@gwdn/nexus-mcp` are documented in this file.
 
+## [0.15.0] - 2026-12-17
+
+### Added
+
+- **`adr_decide`: `expected_version`** - Optional positive integer, passed through to the hub. Send the `version` read via `kb_get` (entity type `decision`) with `accepted`, `accepted_with_conditions` or `rejected`: if the ADR was edited since, the hub answers 409; re-read the ADR and decide again. Without it, calls behave as before. The hub answers 400 for a value below 1 or a non-integer. Requires a hub with the ADR version check (0.22.0 or later).
+- **`kb_get`: entity type `file`** - Fetches an uploaded project document, for example a `kb_search` hit with `entity_type: "file"`. Returns its metadata and the extracted text, capped by the hub (see `text_length` and `text_truncated`). Requires a hub that serves files (0.21.0 or later).
+
 ## [0.14.0] - 2026-12-10
 
 ### Added
