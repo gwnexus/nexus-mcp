@@ -107,6 +107,31 @@ Fields for `pd_create` / `pd_update`:
 { "template_slug": "<catalog-slug>" }
 ```
 
+#### Tasks and Dispatches: work hierarchy
+
+Tasks and Dispatches share one structure (hub 0.22.0 or later). All fields are
+optional; calls without them behave as before.
+
+| Field | Tools | Notes |
+|---|---|---|
+| `kind` | `task_create`, `task_update`, `dispatch_create` | `item` (default) or `epic`. An epic groups related items one level deep and has no parent |
+| `parent_id` | `task_create`, `task_update`, `dispatch_create` | Epic UUID; tasks: same project, Dispatches: same source project. `null` in `task_update` detaches; `dispatch_move` moves an existing Dispatch |
+| `release_line` | `task_create`, `task_update`, `dispatch_create` | `X.Y.Z`; a child inherits its epic's line |
+| `category` | `task_create`, `task_update`, `task_list` | A slug from `task_categories`; unknown slugs answer 422 `invalid_category` |
+| `children` | `task_update` | `cancel` or `detach`: settles open children when an epic closes |
+| `root_only` | `task_list`, `dispatch_inbox`, `dispatch_outbox` | Only items without a parent |
+
+`task_link` and `dispatch_link` connect a task or Dispatch to another one with
+`related`, `blocks`, `duplicates` or `implements`; prefer `implements` over
+pasting a Dispatch id into a description. `task_run_record` appends a run
+(`pass`, `fail`, `blocked`, `skipped`) to a test case (category `test`, kind
+`item`); closing a test case without a passing run succeeds with `warning`
+`test_run_missing` or `test_run_failed`.
+
+Hierarchy errors pass through with their code: `parent_not_epic`,
+`depth_exceeded`, `parent_scope`, `not_a_test_case`, `invalid_category` (422),
+`epic_has_open_children`, `parent_terminal` (409).
+
 #### Skills: description and invocation
 
 `sk_create` requires `description` (1 to 500 characters, not blank): one line
