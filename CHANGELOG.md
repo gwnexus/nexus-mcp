@@ -2,6 +2,23 @@
 
 All notable changes to `@gwdn/nexus-mcp` are documented in this file.
 
+## [0.14.0] - 2026-12-09
+
+### Added
+
+- **Work hierarchy for tasks and Dispatches** - Epics group related items one level deep, typed links connect tasks and Dispatches, and test cases record runs. All new fields are optional; existing calls behave as before. Requires a hub with the work hierarchy (0.22.0 or later).
+- **`task_create` / `task_update`: `kind`, `parent_id`, `release_line`** - `kind` is `item` (default) or `epic`; `parent_id` places a task under an epic of the same project (`null` in `task_update` detaches it); `release_line` is `X.Y.Z`. `task_update` also takes `children` (`cancel` or `detach`) to settle open children when an epic closes, and its response may carry `warning` (`test_run_missing` or `test_run_failed`) when a test case closes without a passing run.
+- **`task_list` filters** - `kind`, `parent_id`, `category` and `root_only`.
+- **New task tools** - `task_get` (task with notes, parent, children, rollup, test matrix, latest run and links), `task_link` / `task_unlink` (`relation` `related`, `blocks`, `duplicates` or `implements`; `to_type` `task` or `dispatch`), `task_run_record` (append-only run on a test case: `result`, `environment`, optional `environment_label`, `subject_refs`, `evidence`, `notes`, `related_task_id`) and `task_categories` (active categories with `agent_hint`).
+- **`dispatch_create`: `kind`, `parent_id`, `release_line`** - An epic Dispatch belongs to the requester; children must share its source project.
+- **`dispatch_inbox` / `dispatch_outbox` filters** - `kind`, `parent_id` and `root_only`. `dispatch_get` returns `parent`, `children`, `rollup` and `links`.
+- **New Dispatch tools** - `dispatch_move` (move under an epic or detach with `parent_id: null`; source side only) and `dispatch_link` / `dispatch_unlink`.
+
+### Changed
+
+- **`category` is a catalog slug** - `task_create` and `task_update` accept any slug from `task_categories` instead of the fixed `coderabbit_fix` value. The hub answers 422 `invalid_category` for an unknown or inactive slug.
+- **Hierarchy errors** - The hub's codes `parent_not_epic`, `depth_exceeded`, `parent_scope`, `not_a_test_case`, `invalid_category` (422), `epic_has_open_children` and `parent_terminal` (409) are passed through in the error message.
+
 ## [0.13.1] - 2026-11-16
 
 ### Security
