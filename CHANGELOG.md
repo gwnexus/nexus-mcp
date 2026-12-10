@@ -19,6 +19,10 @@ All notable changes to `@gwdn/nexus-mcp` are documented in this file.
 - **`category` is a catalog slug** - `task_create` and `task_update` accept any slug from `task_categories` instead of the fixed `coderabbit_fix` value. The hub answers 422 `invalid_category` for an unknown or inactive slug.
 - **Hierarchy errors** - The hub's codes `parent_not_epic`, `depth_exceeded`, `parent_scope`, `not_a_test_case`, `invalid_category` (422), `epic_has_open_children` and `parent_terminal` (409) are passed through in the error message.
 
+### Security
+
+- **Patched `cross-spawn`** - The lockfile now resolves `cross-spawn` 7.1.2, fixing GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (command and argument injection on Windows). It is a transitive dependency of `@modelcontextprotocol/sdk`, used only by the SDK's stdio client; this server does not use the client, so the affected code path is not reachable at runtime.
+
 ## [0.13.1] - 2026-11-16
 
 ### Security
