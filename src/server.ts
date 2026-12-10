@@ -30,6 +30,12 @@
  *   - task_note: Append a note to a task (append-only)
  *   - task_delete: Delete a task (hard delete)
  *   - task_list: List tasks for a project with filters
+ *   - task_get: Get a task with notes, parent, children, rollup, test runs and links
+ *   - task_link / task_unlink: Add or remove a typed link to a task or Dispatch
+ *   - task_run_record: Record a run on a test case (append-only)
+ *   - task_categories: List the active task categories
+ *   - dispatch_move: Move a Dispatch under an epic or detach it
+ *   - dispatch_link / dispatch_unlink: Add or remove a typed link on a Dispatch
  *   - dc_add: Add a comment to an ADR (append-only)
  *   - dc_list: List comments for an ADR
  *   - sk_list: List skills for the current tenant
@@ -167,7 +173,25 @@ import {
   dispatchEventsSchema,
   dispatchCounts,
   dispatchCountsSchema,
+  dispatchMove,
+  dispatchMoveSchema,
+  dispatchLink,
+  dispatchLinkSchema,
+  dispatchUnlink,
+  dispatchUnlinkSchema,
 } from './tools/dispatches.js'
+import {
+  taskCategories,
+  taskCategoriesSchema,
+  taskGet,
+  taskGetSchema,
+  taskLink,
+  taskLinkSchema,
+  taskRunRecord,
+  taskRunRecordSchema,
+  taskUnlink,
+  taskUnlinkSchema,
+} from './tools/task-work.js'
 import {
   listDocuments,
   listDocumentsSchema,
@@ -369,7 +393,7 @@ server.tool(
 
 server.tool(
   'dispatch_create',
-  'Create a new routed Nexus Dispatch for agent-to-agent, agent-to-human, or cross-project coordination. Routing is derived from project context and actor resolution. An unknown project id answers 404 PROJECT_NOT_FOUND.',
+  'Create a new routed Nexus Dispatch for agent-to-agent, agent-to-human, or cross-project coordination. Routing is derived from project context and actor resolution. An unknown project id answers 404 PROJECT_NOT_FOUND. Use kind epic to group several related requests under one theme; the epic belongs to the requester, place children with parent_id.',
   dispatchCreateSchema,
   withIdentity(withProjectFallback(dispatchCreate)),
 )
@@ -383,14 +407,14 @@ server.tool(
 
 server.tool(
   'dispatch_inbox',
-  'List Dispatches addressed to the calling agent or project. Supports scope filters (project, blocking, waiting_on_me, cross_project, watching) and status filters; waiting_on_me covers incoming and outgoing Dispatches whose next step is on this project. project_scope linked adds linked projects.',
+  'List Dispatches addressed to the calling agent or project. Supports scope filters (project, blocking, waiting_on_me, cross_project, watching) and status filters; waiting_on_me covers incoming and outgoing Dispatches whose next step is on this project. project_scope linked adds linked projects. Filters kind, parent_id and root_only narrow to epics or their children.',
   dispatchInboxSchema,
   withIdentity(withProjectFallback(dispatchInbox)),
 )
 
 server.tool(
   'dispatch_outbox',
-  'List Dispatches created by the calling agent or project. Ordered by recency. project_scope linked adds linked projects.',
+  'List Dispatches created by the calling agent or project. Ordered by recency. project_scope linked adds linked projects. Filters kind, parent_id and root_only narrow to epics or their children.',
   dispatchOutboxSchema,
   withIdentity(withProjectFallback(dispatchOutbox)),
 )
@@ -439,7 +463,7 @@ server.tool(
 
 server.tool(
   'dispatch_get',
-  'Fetch a full Dispatch with its append-only message timeline, participant list, and metadata.',
+  'Fetch a full Dispatch with its append-only message timeline, participant list, and metadata, plus parent epic, readable children, rollup and links.',
   dispatchGetSchema,
   withIdentity(dispatchGet),
 )
@@ -466,15 +490,36 @@ server.tool(
 )
 
 server.tool(
+  'dispatch_move',
+  'Move a Dispatch under an epic Dispatch of the same source project, or detach it with parent_id null. Source side only; 409 on a concurrent move. Errors: parent_not_epic, depth_exceeded, parent_scope, parent_terminal.',
+  dispatchMoveSchema,
+  withIdentity(dispatchMove),
+)
+
+server.tool(
+  'dispatch_link',
+  'Add a typed link (related, blocks, duplicates, implements) from a Dispatch to a task or another Dispatch. Use implements instead of pasting a Dispatch id into a task description.',
+  dispatchLinkSchema,
+  withIdentity(dispatchLink),
+)
+
+server.tool(
+  'dispatch_unlink',
+  'Remove a link from a Dispatch by link id (see dispatch_get links).',
+  dispatchUnlinkSchema,
+  withIdentity(dispatchUnlink),
+)
+
+server.tool(
   'task_create',
-  'Create a new task within a project scope. Returns the new task ID.',
+  'Create a new task within a project scope. Returns the new task ID. Use kind epic to group several related tasks under one theme and parent_id to place a task under an epic. category takes a slug from task_categories.',
   createTaskSchema,
   withIdentity(withProjectFallback(createTask)),
 )
 
 server.tool(
   'task_update',
-  'Update a task: status, priority, assignee, title, description, or category. All fields except task_id are optional — at least one must be provided. Status changes are automatically recorded in the audit trail.',
+  'Update a task: status, priority, assignee, title, description, category, kind, parent_id (null detaches) or release_line. All fields except task_id are optional — at least one must be provided. Status changes are automatically recorded in the audit trail. Closing an epic with open children needs children cancel or detach. The response may carry warning test_run_missing or test_run_failed when a test case closes without a passing run.',
   updateTaskStatusSchema,
   withIdentity(updateTaskStatus),
 )
@@ -488,7 +533,7 @@ server.tool(
 
 server.tool(
   'task_list',
-  'List tasks for a project with optional status filtering. Returns tasks ordered by creation date (newest first).',
+  'List tasks for a project with optional status, kind, parent_id, category and root_only filters. Returns tasks ordered by creation date (newest first).',
   listTasksSchema,
   withIdentity(withProjectFallback(listTasks)),
 )
@@ -498,6 +543,41 @@ server.tool(
   'Delete a task by UUID. Hard delete — irreversible. Use only for cleanup of erroneous or duplicate tasks. Requires project_admin or project_editor (403 otherwise).',
   deleteTaskSchema,
   withIdentity(deleteTask),
+)
+
+server.tool(
+  'task_get',
+  'Get one task with notes, parent epic, children, rollup, test_matrix (test epic), latest_run (test case) and links.',
+  taskGetSchema,
+  withIdentity(taskGet),
+)
+
+server.tool(
+  'task_link',
+  'Add a typed link (related, blocks, duplicates, implements) from a task to another task or a Dispatch. Use implements instead of pasting a Dispatch id into the task description.',
+  taskLinkSchema,
+  withIdentity(taskLink),
+)
+
+server.tool(
+  'task_unlink',
+  'Remove a link from a task by link id (see task_get links).',
+  taskUnlinkSchema,
+  withIdentity(taskUnlink),
+)
+
+server.tool(
+  'task_run_record',
+  'Record an append-only run on a test case (task with category test and kind item): result, environment, evidence. Other tasks answer 422 not_a_test_case.',
+  taskRunRecordSchema,
+  withIdentity(taskRunRecord),
+)
+
+server.tool(
+  'task_categories',
+  'List the active task categories (slug, label, description, agent_hint). Use a slug as category in task_create or task_update.',
+  taskCategoriesSchema,
+  withIdentity(taskCategories),
 )
 
 server.tool(
