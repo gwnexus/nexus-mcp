@@ -203,7 +203,7 @@ node --env-file=.env.nexus.local dist/server.js
 npx tsx --env-file=.env.nexus.local src/server.ts
 ```
 
-`npm run test:e2e` loads `.env.e2e` itself and fails if the E2E variables are missing.
+`npm run test:e2e` loads `.env.e2e` itself and fails if the E2E variables are missing. Variables already set in the shell override values from both files; unset conflicting ones (for example `NEXUS_E2E_API_URL`) before running either command, so a token is never sent to a URL other than the one next to it in the file.
 
 All development tasks run with plain npm:
 
