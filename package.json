@@ -32,7 +32,7 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node --env-file-if-exists=.env.e2e node_modules/vitest/vitest.mjs run src/__tests__/e2e-integration.test.ts",
+    "test:e2e": "node scripts/test-e2e.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
