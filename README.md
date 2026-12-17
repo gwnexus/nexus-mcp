@@ -181,10 +181,20 @@ from a server fault.
 | `NEXUS_PRIVATE_TOKEN` | yes | `nxs_pat_*` API token for identity resolution |
 | `NEXUS_MODEL` | no | Model identifier for session metadata enrichment |
 | `NEXUS_TOOLSTACK` | no | Toolstack identifier (e.g. `opencode`, `claude-code`) |
+| `NEXUS_PROJECT_ID` | no | Default project for project-scoped tools when `project_id` is omitted |
 
 ## Development
 
 Requires Node.js 22 or later.
+
+Local settings live in git-ignored files, each with a template without values:
+
+| File | Template | Holds |
+|---|---|---|
+| `.env.nexus.local` | `.env.example` | The variables above, for local runs and the Nexus CLI |
+| `.env.e2e` | `.env.e2e.example` | `NEXUS_E2E`, `NEXUS_E2E_API_URL`, `NEXUS_E2E_TOKEN`, `NEXUS_E2E_PROJECT_ID`; read only by `npm run test:e2e` |
+
+Keep both files at mode 600. `.mcp.json` and `opencode.json` hold resolved credentials and stay untracked.
 
 All development tasks run with plain npm:
 
@@ -192,6 +202,7 @@ All development tasks run with plain npm:
 npm install
 npm run typecheck   # TypeScript check
 npm test            # Run tests (230 unit + 34 E2E)
+npm run test:e2e    # Run the E2E tests against a staging hub (reads .env.e2e)
 npm run build       # Compile to dist/
 npm run dev         # Run via tsx (development)
 npm start           # Run compiled JS (production)
