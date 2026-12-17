@@ -2,15 +2,17 @@
  * E2E Integration Tests for Nexus MCP Tools
  *
  * These tests exercise the real API client (nexusApi) against a live
- * Nexus backend. They require:
+ * Nexus backend. They read their settings from .env.e2e (template:
+ * .env.e2e.example):
  *
- *   NEXUS_API_URL=https://nexus.gatewarden.eu (or localhost:3000)
- *   NEXUS_PRIVATE_TOKEN=nxs_pat_<valid_token>
+ *   NEXUS_E2E=1
+ *   NEXUS_E2E_API_URL=<staging hub base URL>
+ *   NEXUS_E2E_TOKEN=nxs_pat_<valid_token>
  *   NEXUS_E2E_PROJECT_ID=<uuid of a test project>
  *
- * Run with: NEXUS_E2E=1 vitest run --testPathPattern=e2e
+ * Run with: npm run test:e2e
  *
- * Skip in CI by default (only runs when NEXUS_E2E=1 is set).
+ * Skipped unless NEXUS_E2E=1 is set, so npm test and CI never call a hub.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
