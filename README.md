@@ -196,6 +196,15 @@ Local settings live in git-ignored files, each with a template without values:
 
 Keep both files at mode 600. `.mcp.json` and `opencode.json` hold resolved credentials and stay untracked.
 
+The server reads its variables from the environment only. An MCP client passes them through its server config; for local runs, load the file explicitly:
+
+```bash
+node --env-file=.env.nexus.local dist/server.js
+npx tsx --env-file=.env.nexus.local src/server.ts
+```
+
+`npm run test:e2e` loads `.env.e2e` itself and fails if the E2E variables are missing.
+
 All development tasks run with plain npm:
 
 ```bash
