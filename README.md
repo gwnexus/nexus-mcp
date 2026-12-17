@@ -210,7 +210,7 @@ All development tasks run with plain npm:
 ```bash
 npm install
 npm run typecheck   # TypeScript check
-npm test            # Run tests (230 unit + 34 E2E)
+npm test            # Run the unit tests (259; E2E skipped)
 npm run test:e2e    # Run the E2E tests against a staging hub (reads .env.e2e)
 npm run build       # Compile to dist/
 npm run dev         # Run via tsx (development)
@@ -228,8 +228,8 @@ nexus-mcp/
 │   ├── machine-id.ts      # Machine identification for session metadata
 │   ├── project-scope.ts   # NEXUS_PROJECT_ID fallback for project-scoped tools
 │   ├── version.ts         # Package version for MCP serverInfo (read from package.json)
-│   ├── tools/             # 27 tool modules (64 tools total)
-│   └── __tests__/         # 17 test files (230 unit + 34 E2E)
+│   ├── tools/             # 29 tool modules (72 tools total)
+│   └── __tests__/         # 18 test files (259 unit + 34 E2E)
 ├── LICENSE                # Apache-2.0
 ├── SECURITY.md            # Security policy
 ├── CONTRIBUTING.md        # Contribution guidelines
