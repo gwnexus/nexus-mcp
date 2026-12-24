@@ -17,6 +17,9 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nexusGet, nexusPost, resetApiConfig } from '../nexus-api.js'
+import { dispatchLink, dispatchMove, dispatchUnlink } from '../tools/dispatches.js'
+import { taskCategories, taskGet, taskLink, taskRunRecord, taskUnlink } from '../tools/task-work.js'
+import { parseToolResponse } from './helpers'
 
 const E2E_ENABLED = process.env.NEXUS_E2E === '1'
 const PROJECT_ID = process.env.NEXUS_E2E_PROJECT_ID
@@ -411,6 +414,96 @@ describeE2e('E2E: Entity Navigation', () => {
       entity_id: createdSessionId,
     })
     expect(result.ok).toBe(true)
+  })
+})
+
+describeE2e('E2E: Work Hierarchy', () => {
+  let taskEpicId: string
+  let testCaseId: string
+  let dispatchEpicId: string
+  let dispatchId: string
+  let taskLinkId: string
+
+  async function create(path: string, body: Record<string, unknown>) {
+    const result = await nexusPost(path, { project_id: PROJECT_ID, priority: 'low', ...body })
+    expect(result.ok).toBe(true)
+    return result.data as { task_id: string; dispatch_id: string }
+  }
+
+  beforeAll(async () => {
+    const task = { action: 'task_create' }
+    const dispatch = { action: 'dispatch_create', body: 'Created by the E2E test suite.' }
+    taskEpicId = (await create('/api/mcp/tasks', { ...task, title: 'E2E Task Epic', kind: 'epic' })).task_id
+    testCaseId = (
+      await create('/api/mcp/tasks', { ...task, title: 'E2E Test Case', category: 'test', parent_id: taskEpicId })
+    ).task_id
+    dispatchEpicId = (
+      await create('/api/mcp/dispatches', { ...dispatch, title: 'E2E Dispatch Epic', kind: 'epic' })
+    ).dispatch_id
+    dispatchId = (await create('/api/mcp/dispatches', { ...dispatch, title: 'E2E Dispatch Item' })).dispatch_id
+  }, 30_000)
+
+  // Children first: an epic with open children cannot be closed.
+  afterAll(async () => {
+    for (const id of [dispatchId, dispatchEpicId].filter(Boolean)) {
+      await nexusPost('/api/mcp/dispatches', {
+        action: 'dispatch_reply',
+        dispatch_id: id,
+        body: 'E2E test cleanup',
+        status: 'cancelled',
+      })
+    }
+    for (const id of [testCaseId, taskEpicId].filter(Boolean)) {
+      await nexusPost('/api/mcp/tasks', { action: 'task_update', task_id: id, status: 'done' })
+    }
+  }, 30_000)
+
+  it('task_categories should include the test category', async () => {
+    const result = parseToolResponse(await taskCategories())
+    expect(result.data.categories.map((c: { slug: string }) => c.slug)).toContain('test')
+  })
+
+  it('task_link should link a task to a Dispatch', async () => {
+    const result = parseToolResponse(
+      await taskLink({ task_id: testCaseId, relation: 'implements', to_type: 'dispatch', to_id: dispatchId }),
+    )
+    expect(result.link).toMatchObject({ relation: 'implements', to_type: 'dispatch', to_id: dispatchId })
+    taskLinkId = result.link.id
+  })
+
+  it('task_run_record should record a run on a test case', async () => {
+    const result = parseToolResponse(
+      await taskRunRecord({ task_id: testCaseId, result: 'pass', environment: 'staging' }),
+    )
+    expect(result.run).toMatchObject({ task_id: testCaseId, result: 'pass', environment: 'staging' })
+  })
+
+  it('task_get should return the parent and the link', async () => {
+    const result = parseToolResponse(await taskGet({ task_id: testCaseId }))
+    expect(result.data.task.id).toBe(testCaseId)
+    expect(result.data.parent.id).toBe(taskEpicId)
+    expect(result.data.links.map((l: { id: string }) => l.id)).toContain(taskLinkId)
+  })
+
+  it('task_unlink should remove the link', async () => {
+    const result = parseToolResponse(await taskUnlink({ task_id: testCaseId, link_id: taskLinkId }))
+    expect(result).toMatchObject({ link_id: taskLinkId, removed: true })
+  })
+
+  it('dispatch_move should attach to an epic and detach again', async () => {
+    const attached = parseToolResponse(await dispatchMove({ dispatch_id: dispatchId, parent_id: dispatchEpicId }))
+    expect(attached).toMatchObject({ parent_id: dispatchEpicId, changed: true })
+    const detached = parseToolResponse(await dispatchMove({ dispatch_id: dispatchId, parent_id: null }))
+    expect(detached).toMatchObject({ parent_from: dispatchEpicId, parent_id: null, changed: true })
+  })
+
+  it('dispatch_link and dispatch_unlink should add and remove a link', async () => {
+    const linked = parseToolResponse(
+      await dispatchLink({ dispatch_id: dispatchId, relation: 'related', to_type: 'task', to_id: testCaseId }),
+    )
+    expect(linked.link).toMatchObject({ relation: 'related', to_type: 'task', to_id: testCaseId })
+    const unlinked = parseToolResponse(await dispatchUnlink({ dispatch_id: dispatchId, link_id: linked.link.id }))
+    expect(unlinked).toMatchObject({ link_id: linked.link.id, removed: true })
   })
 })
 

@@ -229,7 +229,7 @@ nexus-mcp/
 │   ├── project-scope.ts   # NEXUS_PROJECT_ID fallback for project-scoped tools
 │   ├── version.ts         # Package version for MCP serverInfo (read from package.json)
 │   ├── tools/             # 29 tool modules (72 tools total)
-│   └── __tests__/         # 18 test files (259 unit + 34 E2E)
+│   └── __tests__/         # 18 test files (259 unit + 41 E2E)
 ├── LICENSE                # Apache-2.0
 ├── SECURITY.md            # Security policy
 ├── CONTRIBUTING.md        # Contribution guidelines
