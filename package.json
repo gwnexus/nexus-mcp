@@ -43,7 +43,7 @@
     "@types/node": "^25.9.1",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   },
   "files": [
     "dist",
