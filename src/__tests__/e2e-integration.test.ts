@@ -445,17 +445,21 @@ describeE2e('E2E: Work Hierarchy', () => {
 
   // Children first: an epic with open children cannot be closed.
   afterAll(async () => {
+    const failures: string[] = []
     for (const id of [dispatchId, dispatchEpicId].filter(Boolean)) {
-      await nexusPost('/api/mcp/dispatches', {
+      const result = await nexusPost('/api/mcp/dispatches', {
         action: 'dispatch_reply',
         dispatch_id: id,
         body: 'E2E test cleanup',
         status: 'cancelled',
       })
+      if (!result.ok) failures.push(`dispatch ${id}: ${result.error}`)
     }
     for (const id of [testCaseId, taskEpicId].filter(Boolean)) {
-      await nexusPost('/api/mcp/tasks', { action: 'task_update', task_id: id, status: 'done' })
+      const result = await nexusPost('/api/mcp/tasks', { action: 'task_update', task_id: id, status: 'done' })
+      if (!result.ok) failures.push(`task ${id}: ${result.error}`)
     }
+    expect(failures).toEqual([])
   }, 30_000)
 
   it('task_categories should include the test category', async () => {
