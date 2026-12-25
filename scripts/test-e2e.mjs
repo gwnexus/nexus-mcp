@@ -18,9 +18,11 @@ if (process.env.NEXUS_E2E !== '1' || missing.length > 0) {
   process.exit(1)
 }
 
+// The staging hub sometimes needs around 10 s. The limit is above the 30 s client
+// timeout, so a slow answer passes and a hanging request fails with its error.
 const result = spawnSync(
   process.execPath,
-  ['node_modules/vitest/vitest.mjs', 'run', 'src/__tests__/e2e-integration.test.ts'],
+  ['node_modules/vitest/vitest.mjs', 'run', 'src/__tests__/e2e-integration.test.ts', '--testTimeout=35000'],
   { stdio: 'inherit' },
 )
 process.exit(result.status ?? 1)
