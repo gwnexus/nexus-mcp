@@ -133,14 +133,12 @@ import {
   deleteDocumentSchema,
 } from './tools/delete-document.js'
 import {
-  acknowledgeLetter,
-  acknowledgeLetterSchema,
-  listInbox,
-  listInboxSchema,
-  listOutbox,
-  listOutboxSchema,
-} from './tools/letter-inbox.js'
-import {
+  ackLetter,
+  ackLetterSchema,
+  letterInbox,
+  letterInboxSchema,
+  letterOutbox,
+  letterOutboxSchema,
   createLetter,
   createLetterSchema,
   replyLetter,
@@ -365,28 +363,28 @@ server.tool(
   'vl_reply',
   'Append a reply to an existing Nexus Dispatch (legacy alias for dispatch_reply). Enforces append-only semantics.',
   replyLetterSchema,
-  withIdentity(replyLetter),
+  withIdentity(withOptionalProjectFallback(replyLetter)),
 )
 
 server.tool(
   'vl_inbox',
   'List Dispatches addressed to the calling agent or project (legacy alias for dispatch_inbox). Ordered by blocking status and recency.',
-  listInboxSchema,
-  withIdentity(withProjectFallback(listInbox)),
+  letterInboxSchema,
+  withIdentity(withProjectFallback(letterInbox)),
 )
 
 server.tool(
   'vl_outbox',
   'List Dispatches sent by the calling agent or project (legacy alias for dispatch_outbox). Ordered by recency.',
-  listOutboxSchema,
-  withIdentity(withProjectFallback(listOutbox)),
+  letterOutboxSchema,
+  withIdentity(withProjectFallback(letterOutbox)),
 )
 
 server.tool(
   'vl_ack',
   'Acknowledge receipt of an open Dispatch (legacy alias for dispatch_ack). Transitions from open to acknowledged.',
-  acknowledgeLetterSchema,
-  withIdentity(acknowledgeLetter),
+  ackLetterSchema,
+  withIdentity(withOptionalProjectFallback(ackLetter)),
 )
 
 // ── Nexus Dispatch tools (dispatch_*) ──────────────────────────────
@@ -428,16 +426,16 @@ server.tool(
 
 server.tool(
   'dispatch_assign',
-  'Assign or reassign a Dispatch to an actor. Resolves the actor within the project registry.',
+  'Assign or reassign a Dispatch to an actor. Done by the target project of the Dispatch. Resolves the actor within the project registry.',
   dispatchAssignSchema,
-  withIdentity(dispatchAssign),
+  withIdentity(withOptionalProjectFallback(dispatchAssign)),
 )
 
 server.tool(
   'dispatch_forward',
-  'Forward a Dispatch to another actor or linked project. Requires a project_link between source and target.',
+  'Forward a Dispatch to another actor or linked project. Done by the current target project of the Dispatch. Requires a project_link between source and target.',
   dispatchForwardSchema,
-  withIdentity(dispatchForward),
+  withIdentity(withOptionalProjectFallback(dispatchForward)),
 )
 
 server.tool(
