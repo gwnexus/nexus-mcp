@@ -185,6 +185,7 @@ export const dispatchAssignSchema = {
     .describe('Dispatch UUID to (re-)assign'),
   to_actor: z.string().max(200)
     .describe('Target actor slug or UUID'),
+  project_id: authorProjectId,
   agent_id: z.string().max(200).optional()
     .describe('Agent identifier of the assigning agent'),
 }
@@ -203,6 +204,7 @@ export const dispatchForwardSchema = {
     .describe('Target project UUID (must be linked to the source project)'),
   to_actor: z.string().max(200).optional()
     .describe('Optional new assignee actor in the target project'),
+  project_id: authorProjectId,
   agent_id: z.string().max(200).optional()
     .describe('Agent identifier of the forwarding agent'),
 }
@@ -427,6 +429,7 @@ export const replyLetterSchema = {
     .describe('Message type'),
   new_status: z.enum(['acknowledged', 'in_progress', 'answered', 'blocked', 'needs_review', 'closed']).optional()
     .describe('Optional status update'),
+  project_id: authorProjectId,
   agent_id: z.string().max(200).optional().describe('Agent identifier'),
 }
 
@@ -441,37 +444,53 @@ export async function replyLetter(args: any) {
     body: args.body,
     message_type: args.message_type === 'response' ? 'reply' : (args.message_type ?? 'reply'),
     status: newStatus,
+    project_id: args.project_id,
     agent_id: args.agent_id,
   })
 }
 
+// Status names of the old letters that have another name on a Dispatch
+const LEGACY_STATUSES: Record<string, string> = { new: 'open', answered: 'resolved' }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withDispatchStatuses(args: any) {
+  if (!args.status_filter) return args
+  return { ...args, status_filter: args.status_filter.map((s: string) => LEGACY_STATUSES[s] ?? s) }
+}
+
 export const letterInboxSchema = {
-  project_id: z.string().uuid().describe('Project UUID'),
+  project_id: z.string().uuid().optional().describe('Project UUID (falls back to NEXUS_PROJECT_ID env var when omitted)'),
   status_filter: z.array(z.string()).optional().describe('Filter by status'),
   limit: z.number().int().min(1).max(50).optional().describe('Max results (default: 20)'),
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function letterInbox(args: any) {
-  return dispatch('dispatch_inbox', args)
+  return dispatch('dispatch_inbox', withDispatchStatuses(args))
 }
 
 export const letterOutboxSchema = {
-  project_id: z.string().uuid().describe('Project UUID'),
+  project_id: z.string().uuid().optional().describe('Project UUID (falls back to NEXUS_PROJECT_ID env var when omitted)'),
   status_filter: z.array(z.string()).optional().describe('Filter by status'),
   limit: z.number().int().min(1).max(50).optional().describe('Max results (default: 20)'),
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function letterOutbox(args: any) {
-  return dispatch('dispatch_outbox', args)
+  return dispatch('dispatch_outbox', withDispatchStatuses(args))
 }
 
 export const ackLetterSchema = {
   letter_id: z.string().uuid().describe('Letter/Dispatch UUID to acknowledge'),
+  project_id: authorProjectId,
+  agent_id: z.string().max(200).optional().describe('Agent identifier'),
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function ackLetter(args: any) {
-  return dispatch('dispatch_ack', { dispatch_id: args.letter_id })
+  return dispatch('dispatch_ack', {
+    dispatch_id: args.letter_id,
+    project_id: args.project_id,
+    agent_id: args.agent_id,
+  })
 }

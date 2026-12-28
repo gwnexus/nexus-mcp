@@ -2,6 +2,17 @@
 
 All notable changes to `@gwdn/nexus-mcp` are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **`dispatch_assign` / `dispatch_forward`: `project_id`** - Optional project of the calling agent, with the same meaning and the same fallback to `NEXUS_PROJECT_ID` as in `dispatch_reply`, `dispatch_ack`, `dispatch_resolve` and `dispatch_close`. The descriptions now say that both actions are done by the target project.
+
+### Fixed
+
+- **`vl_inbox`, `vl_outbox` and `vl_ack` did not reach Dispatches** - They still called the old letters endpoint, so the lists were empty and `vl_ack` answered 404 for everything created by `vl_create` or `dispatch_create`. They now use the Dispatches endpoint like `vl_create` and `vl_reply`. The old status names `new` and `answered` still work as filters.
+- **`vl_reply` / `vl_ack` did not send the calling project** - Both aliases now accept `project_id` and fall back to `NEXUS_PROJECT_ID`.
+
 ## [0.15.0] - 2026-12-17
 
 ### Added
