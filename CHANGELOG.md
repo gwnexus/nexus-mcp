@@ -2,7 +2,7 @@
 
 All notable changes to `@gwdn/nexus-mcp` are documented in this file.
 
-## [Unreleased]
+## [0.16.0] - 2026-12-29
 
 ### Added
 
